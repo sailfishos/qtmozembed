@@ -95,7 +95,13 @@ void QMozWindowPrivate::setContentOrientation(Qt::ScreenOrientation orientation)
         mPendingOrientation = orientation;
         q.pendingOrientationChanged(mPendingOrientation);
     }
-    mOrientationFilterTimer = q.startTimer(MOZWINDOW_ORIENTATION_CHANGE_TIMEOUT);
+    // Gecko queues widget creation when the window is reserved. Supply its
+    // initial rotation before that task can lay out the chrome document.
+    if (mWindow && !QtMoz::chromeInitialized(&q)) {
+        applyOrientation();
+    } else {
+        mOrientationFilterTimer = q.startTimer(MOZWINDOW_ORIENTATION_CHANGE_TIMEOUT);
+    }
 }
 
 void QMozWindowPrivate::setPrimaryOrientation(Qt::ScreenOrientation orientation)
@@ -110,22 +116,27 @@ void QMozWindowPrivate::timerEvent(QTimerEvent *event)
     if (event->timerId() == mOrientationFilterTimer) {
         q.killTimer(mOrientationFilterTimer);
         mOrientationFilterTimer = 0;
-        if (mWindow) {
-            if (mOrientation != mPendingOrientation) {
-                int rotation = QGuiApplication::primaryScreen()->angleBetween(mPendingOrientation, mPrimaryOrientation);
-                const QSharedPointer<QMozSurface> surface =
-                        QtMoz::windowSurface(&q);
-                if (surface) {
-                    surface->setContentOrientation(
-                            qtToSurfaceRotation(rotation));
-                }
-                mOrientation = mPendingOrientation;
-            } else {
-                q.orientationChangeFiltered(mOrientation);
-            }
-        }
+        applyOrientation();
         event->accept();
     }
+}
+
+void QMozWindowPrivate::applyOrientation()
+{
+    if (!mWindow) {
+        return;
+    }
+    if (mOrientation == mPendingOrientation) {
+        q.orientationChangeFiltered(mOrientation);
+        return;
+    }
+
+    const int rotation = QGuiApplication::primaryScreen()->angleBetween(mPendingOrientation, mPrimaryOrientation);
+    const QSharedPointer<QMozSurface> surface = QtMoz::windowSurface(&q);
+    if (surface) {
+        surface->setContentOrientation(qtToSurfaceRotation(rotation));
+    }
+    mOrientation = mPendingOrientation;
 }
 
 bool QMozWindowPrivate::setReadyToPaint(bool ready)

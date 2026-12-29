@@ -564,9 +564,8 @@ void QuickMozView::prepareMozWindow()
         mozWindow->setSize(webContentWindowSize(mOrientation, d->mSize).toSize());
     }
 
-    if (d->mActive) {
-        mozWindow->setContentOrientation(mOrientation);
-    }
+    // Inactive sessions also publish screen bounds when their widget is created.
+    mozWindow->setContentOrientation(mOrientation);
 
     d->setMozWindow(mozWindow);
     d->attachChromeSession();

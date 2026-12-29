@@ -39,6 +39,7 @@ private:
     friend class QMozWindow;
     friend class QMozViewPrivate;
 
+    void applyOrientation();
     bool setReadyToPaint(bool ready);
 
     QMozWindow &q;

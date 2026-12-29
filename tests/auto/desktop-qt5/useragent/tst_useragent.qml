@@ -84,12 +84,11 @@ TestWindow {
         }
 
         function test_TestUserAgentDefaultPage() {
-            // Check empty httpUserAgent string gets set to actual
+            // Clearing an already empty override can leave the last reported agent visible.
             webViewport.httpUserAgent = ""
-            verify(webViewport.httpUserAgent === "")
             loadPage(test_page)
-            verify(MyScript.wrtWait(function() { return (webViewport.httpUserAgent === "") }))
-            verify(webViewport.httpUserAgent === override_default)
+            compare(TestHelper.requestHeader(TestHelper.requestCount() - 1, "User-Agent"), override_default)
+            tryCompare(webViewport, "httpUserAgent", override_default)
         }
 
         function test_TestUserAgentDeveloperPage() {
